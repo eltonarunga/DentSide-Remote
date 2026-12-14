@@ -8,13 +8,15 @@ import {
   Sparkles,
   Stethoscope,
   ShieldCheck,
-  CheckCircle2,
   Loader2,
   X,
   Briefcase,
 } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { BrandMark } from '../components/BrandLogo';
+import { ToastBanner, useToast } from '../components/Toast';
+
+const DEFAULT_GIG_SCOPE = 'Virtual emergency triage and clear aligner treatment review';
 
 interface DentistProfileItem {
   id: string;
@@ -93,15 +95,12 @@ export default function ClientDashboard() {
   const [applicantsModalGig, setApplicantsModalGig] = useState<GigItem | null>(null);
   const [gigApplicants, setGigApplicants] = useState<GigApplicationItem[]>([]);
   const [loadingApplicants, setLoadingApplicants] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { toastMessage, showToast } = useToast(4000);
 
   // New Gig Form State
   const [gigRoleType, setGigRoleType] = useState('Teledentistry');
   const [gigPracticeName, setGigPracticeName] = useState(
     profile?.displayName || 'Pacific Dental Partners'
-  );
-  const [gigScope, setGigScope] = useState(
-    'Virtual emergency triage and clear aligner treatment review'
   );
   const [gigHourlyRate, setGigHourlyRate] = useState<number>(110);
   const [gigTitle, setGigTitle] = useState('');
@@ -131,11 +130,6 @@ export default function ClientDashboard() {
   >('Telediagnostic Second Opinion');
   const [consultFee, setConsultFee] = useState<number>(95);
   const [isDispatching, setIsDispatching] = useState(false);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
 
   const fetchData = useCallback(async () => {
     try {
@@ -193,7 +187,7 @@ export default function ClientDashboard() {
         body: JSON.stringify({
           roleType: gigRoleType,
           practiceName: gigPracticeName,
-          scope: gigScope,
+          scope: gigDescription.trim() || DEFAULT_GIG_SCOPE,
           targetRate: gigHourlyRate,
         }),
       });
@@ -233,7 +227,7 @@ export default function ClientDashboard() {
           rate: `$${gigHourlyRate}/hr`,
           rateNum: Number(gigHourlyRate),
           location: 'Remote',
-          description: gigDescription || gigScope,
+          description: gigDescription || DEFAULT_GIG_SCOPE,
           requirements: requirementsList.length > 0 ? requirementsList : ['Active dental license'],
           tags: ['Teledentistry', 'Remote', gigRoleType],
         }),
@@ -326,12 +320,7 @@ export default function ClientDashboard() {
 
   return (
     <div className="min-h-screen bg-background font-body text-on-surface flex flex-col">
-      {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 bg-[#111111] dark:bg-surface-container-high text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 border border-outline-variant animate-fade-in text-xs font-semibold">
-          <CheckCircle2 className="w-4 h-4 text-[#2563EB] dark:text-blue-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      <ToastBanner message={toastMessage} className="top-5 right-5" />
 
       {/* Top Navbar */}
       <nav className="bg-background/88 backdrop-blur-xl border-b border-outline-variant px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between sticky top-0 z-30">

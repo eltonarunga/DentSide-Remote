@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { BrandMark } from '../components/BrandLogo';
+import { ToastBanner, useToast } from '../components/Toast';
 
 interface ConsultationCase {
   id: string;
@@ -82,12 +83,7 @@ export default function ConsultationsHub() {
   const [isAiAnalyzing, setIsAiAnalyzing] = useState(false);
   const [aiReport, setAiReport] = useState<any>(null);
   const [isSubmittingDiagnosis, setIsSubmittingDiagnosis] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
+  const { toastMessage, showToast } = useToast(4000);
 
   const fetchCases = useCallback(async () => {
     try {
@@ -237,13 +233,7 @@ export default function ConsultationsHub() {
 
   return (
     <div className="min-h-screen bg-background font-body text-on-surface flex flex-col pb-24 md:pb-12">
-      {/* Toast Alert */}
-      {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 bg-[#111111] dark:bg-surface-container-high text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 border border-outline-variant animate-fade-in text-sm">
-          <CheckCircle2 className="w-4 h-4 text-[#2563EB] dark:text-blue-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      <ToastBanner message={toastMessage} className="top-5 right-5" />
 
       {/* Top Navbar */}
       <header className="bg-background/88 backdrop-blur-xl border-b border-outline-variant sticky top-0 z-30">

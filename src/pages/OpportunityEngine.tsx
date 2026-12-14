@@ -10,8 +10,8 @@ import {
   Stethoscope,
   RefreshCw,
 } from 'lucide-react';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { BrandLogo } from '../components/BrandLogo';
+import { ToastBanner, useToast } from '../components/Toast';
+import { PractitionerHeader, PractitionerMobileNav } from '../components/PractitionerNav';
 
 interface Gig {
   id: string;
@@ -40,13 +40,8 @@ export default function OpportunityEngine() {
   const [selectedRateLimit, setSelectedRateLimit] = useState<boolean>(false);
   const [appliedGigIds, setAppliedGigIds] = useState<string[]>([]);
   const [applyingGigId, setApplyingGigId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { toastMessage, showToast: triggerToast } = useToast(3500);
   const [isAiMatching, setIsAiMatching] = useState(false);
-
-  const triggerToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
 
   const fetchGigsAndApplications = useCallback(async () => {
     try {
@@ -185,59 +180,11 @@ export default function OpportunityEngine() {
 
   return (
     <div className="bg-background text-on-surface font-body min-h-screen pb-24 md:pb-12 relative animate-fade-in">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 bg-[#111111] dark:bg-surface-container-high text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 border border-outline-variant animate-fade-in">
-          <span className="material-symbols-outlined text-[#2563EB] dark:text-blue-400">info</span>
-          <p className="text-xs font-semibold tracking-tight">{toastMessage}</p>
-        </div>
-      )}
+      <ToastBanner message={toastMessage} variant="info" />
 
-      {/* TopAppBar */}
-      <header className="fixed top-0 w-full z-50 bg-background/88 backdrop-blur-xl border-b border-outline-variant h-16 px-6 flex justify-between items-center">
-        <div className="flex items-center gap-4">
-          <BrandLogo to="/dashboard" size={30} />
-        </div>
-        <nav className="hidden md:flex items-center gap-6">
-          <Link
-            to="/dashboard"
-            className="text-on-surface-variant hover:text-on-surface font-medium text-sm transition-colors whitespace-nowrap"
-          >
-            Dashboard
-          </Link>
-          <Link
-            to="/opportunities"
-            className="text-[#2563EB] dark:text-blue-400 font-semibold text-sm transition-colors whitespace-nowrap"
-          >
-            Gigs
-          </Link>
-          <Link
-            to="/consultations"
-            className="text-on-surface-variant hover:text-on-surface font-medium text-sm transition-colors flex items-center gap-1 whitespace-nowrap"
-          >
-            <Stethoscope className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400" /> Teledentistry
-          </Link>
-          <Link
-            to="/wallet"
-            className="text-on-surface-variant hover:text-on-surface font-medium text-sm transition-colors whitespace-nowrap"
-          >
-            Wallet
-          </Link>
-          <Link
-            to="/profile-builder"
-            className="text-on-surface-variant hover:text-on-surface font-medium text-sm transition-colors whitespace-nowrap"
-          >
-            Qualifications
-          </Link>
-          <Link
-            to="/verification"
-            className="text-on-surface-variant hover:text-on-surface font-medium text-sm transition-colors whitespace-nowrap"
-          >
-            Verify License
-          </Link>
-        </nav>
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
+      <PractitionerHeader
+        activeRoute="opportunities"
+        rightActions={
           <button
             onClick={handleRunAiMatching}
             disabled={isAiMatching}
@@ -250,14 +197,8 @@ export default function OpportunityEngine() {
             )}
             AI Smart Match
           </button>
-          <div className="w-8 h-8 rounded-full bg-surface-container-highest overflow-hidden border border-outline-variant">
-            <img
-              alt="User avatar"
-              src={profile?.photoURL || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'}
-            />
-          </div>
-        </div>
-      </header>
+        }
+      />
 
       <main className="pt-24 px-6 max-w-7xl mx-auto">
         {!profile?.onboardingComplete && (
@@ -529,37 +470,7 @@ export default function OpportunityEngine() {
         </div>
       </main>
 
-      {/* BottomNavBar (Mobile Only) */}
-      <nav className="md:hidden fixed bottom-0 w-full z-50 bg-background/90 backdrop-blur-xl border-t border-outline-variant h-16 px-4 flex justify-around items-center">
-        <Link
-          to="/dashboard"
-          className="flex flex-col items-center justify-center text-on-surface-variant text-[10px] font-medium"
-        >
-          <span className="material-symbols-outlined text-xl">dashboard</span>
-          Dashboard
-        </Link>
-        <Link
-          to="/opportunities"
-          className="flex flex-col items-center justify-center text-[#2563EB] dark:text-blue-400 text-[10px] font-semibold"
-        >
-          <span className="material-symbols-outlined text-xl">work_outline</span>
-          Gigs
-        </Link>
-        <Link
-          to="/consultations"
-          className="flex flex-col items-center justify-center text-on-surface-variant text-[10px] font-medium"
-        >
-          <Stethoscope className="w-5 h-5" />
-          Consults
-        </Link>
-        <Link
-          to="/wallet"
-          className="flex flex-col items-center justify-center text-on-surface-variant text-[10px] font-medium"
-        >
-          <span className="material-symbols-outlined text-xl">account_balance_wallet</span>
-          Wallet
-        </Link>
-      </nav>
+      <PractitionerMobileNav activeRoute="opportunities" />
     </div>
   );
 }

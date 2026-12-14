@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { User, onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { DEFAULT_AVATAR_URL } from '../components/PractitionerNav';
 
 export interface UserProfile {
   uid: string;
@@ -127,6 +128,29 @@ function isOfflineError(err: unknown): boolean {
   return false;
 }
 
+function clearDemoStorage(): void {
+  localStorage.removeItem('dentside_demo_user');
+  localStorage.removeItem('dentside_demo_profile');
+  localStorage.removeItem('dentside_demo_token');
+}
+
+function persistProfileCache(uid: string, nextProfile: UserProfile): void {
+  const key = uid.startsWith('demo_') ? 'dentside_demo_profile' : `dentside_user_profile_${uid}`;
+  localStorage.setItem(key, JSON.stringify(nextProfile));
+  localStorage.setItem('dentside_active_profile', JSON.stringify(nextProfile));
+}
+
+async function syncRoleWithServer(token: string, role: 'dentist' | 'client'): Promise<void> {
+  await fetch('/api/auth/sync-role', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ role }),
+  });
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() =>
     safeJsonParse<User>(localStorage.getItem('dentside_demo_user'))
@@ -211,9 +235,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        localStorage.removeItem('dentside_demo_user');
-        localStorage.removeItem('dentside_demo_profile');
-        localStorage.removeItem('dentside_demo_token');
+        clearDemoStorage();
         setUser(firebaseUser);
 
         const userProfileKey = `dentside_user_profile_${firebaseUser.uid}`;
@@ -233,23 +255,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               const remoteData = userDoc.data() as UserProfile;
               const merged = { ...(cachedProfile || {}), ...remoteData };
               setProfile(merged);
-              localStorage.setItem(userProfileKey, JSON.stringify(merged));
-              localStorage.setItem('dentside_active_profile', JSON.stringify(merged));
+              persistProfileCache(firebaseUser.uid, merged);
 
-              // Sync user role with backend session
               const idToken = await firebaseUser.getIdToken();
-              fetch('/api/auth/sync-role', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${idToken}`,
-                },
-                body: JSON.stringify({
-                  role: merged.role === 'client' ? 'client' : 'dentist',
-                }),
-              }).catch(() => {});
+              syncRoleWithServer(idToken, merged.role === 'client' ? 'client' : 'dentist').catch(
+                () => {}
+              );
             } else if (!cachedProfile) {
-              // New authenticated user: leave profile null so Login prompts role selection
               setProfile(null);
             }
           } catch (err) {
@@ -284,7 +296,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       uid: role === 'dentist' ? 'demo_dentist_123' : 'demo_client_123',
       email: role === 'dentist' ? 'dr.jenkins@dentside.com' : 'clinic@pacificdental.com',
       displayName: role === 'dentist' ? 'Dr. Sarah Jenkins, DDS' : 'Pacific Dental Clinic',
-      photoURL: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix',
+      photoURL: DEFAULT_AVATAR_URL,
     } as User;
 
     const demoProfileObj: UserProfile = {
@@ -311,8 +323,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     localStorage.setItem('dentside_demo_user', JSON.stringify(demoUserObj));
-    localStorage.setItem('dentside_demo_profile', JSON.stringify(demoProfileObj));
-    localStorage.setItem('dentside_active_profile', JSON.stringify(demoProfileObj));
+    persistProfileCache(demoUserObj.uid, demoProfileObj);
     await fetchDemoToken(role);
     setUser(demoUserObj);
     setProfile(demoProfileObj);
@@ -347,21 +358,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     setProfile(newProfile);
-    localStorage.setItem(`dentside_user_profile_${user.uid}`, JSON.stringify(newProfile));
-    localStorage.setItem('dentside_active_profile', JSON.stringify(newProfile));
+    persistProfileCache(user.uid, newProfile);
 
     if (!user.uid.startsWith('demo_')) {
       try {
         const token = await getBearerToken();
         if (token) {
-          await fetch('/api/auth/sync-role', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ role }),
-          });
+          await syncRoleWithServer(token, role);
         }
       } catch {
         // Non-fatal
@@ -386,9 +389,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    localStorage.removeItem('dentside_demo_user');
-    localStorage.removeItem('dentside_demo_profile');
-    localStorage.removeItem('dentside_demo_token');
+    clearDemoStorage();
     localStorage.removeItem('dentside_active_profile');
     setUser(null);
     setProfile(null);
@@ -406,15 +407,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const merged = { ...(profile || { uid: user.uid, email: user.email || '', role: 'dentist' }), ...data } as UserProfile;
     setProfile(merged);
+    persistProfileCache(user.uid, merged);
 
     if (user.uid.startsWith('demo_')) {
-      localStorage.setItem('dentside_demo_profile', JSON.stringify(merged));
-      localStorage.setItem('dentside_active_profile', JSON.stringify(merged));
       return;
     }
-
-    localStorage.setItem(`dentside_user_profile_${user.uid}`, JSON.stringify(merged));
-    localStorage.setItem('dentside_active_profile', JSON.stringify(merged));
 
     if (db && user.uid) {
       const path = `users/${user.uid}`;

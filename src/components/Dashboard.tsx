@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
-import { Loader2, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
-import { ThemeToggle } from './ThemeToggle';
-import { BrandLogo } from './BrandLogo';
+import { Loader2, Sparkles, AlertCircle } from 'lucide-react';
+import { PractitionerHeader, PractitionerMobileNav } from './PractitionerNav';
+import { ToastBanner, useToast } from './Toast';
 
 interface AiMatchResult {
   gigId?: string;
@@ -32,7 +32,7 @@ export default function Dashboard() {
   const [isMatching, setIsMatching] = useState(false);
   const [matches, setMatches] = useState<AiMatchResult[]>([]);
   const [matchError, setMatchError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { toastMessage, showToast } = useToast();
 
   const [balance, setBalance] = useState<number>(0);
   const [completedConsults, setCompletedConsults] = useState<number>(0);
@@ -41,11 +41,6 @@ export default function Dashboard() {
   const [statsLoading, setStatsLoading] = useState<boolean>(true);
 
   const isAvailable = profile?.availableForGigs ?? true;
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
 
   const loadDashboardMetrics = useCallback(async () => {
     if (!user?.uid) return;
@@ -134,59 +129,11 @@ export default function Dashboard() {
 
   return (
     <div className="text-on-surface bg-background min-h-screen font-body">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 bg-[#111111] dark:bg-surface-container-high text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 border border-outline-variant animate-fade-in">
-          <CheckCircle2 className="w-4 h-4 text-[#2563EB] dark:text-blue-400 shrink-0" />
-          <p className="text-xs font-semibold tracking-tight">{toastMessage}</p>
-        </div>
-      )}
+      <ToastBanner message={toastMessage} />
 
-      {/* TopAppBar */}
-      <header className="fixed top-0 w-full z-50 bg-background/88 backdrop-blur-xl border-b border-outline-variant flex justify-between items-center px-6 h-16">
-        <div className="flex items-center gap-3">
-          <BrandLogo to="/dashboard" size={30} />
-        </div>
-        <div className="hidden md:flex items-center gap-6">
-          <Link
-            to="/dashboard"
-            className="text-sm font-semibold text-[#2563EB] dark:text-blue-400 whitespace-nowrap"
-          >
-            Dashboard
-          </Link>
-          <Link
-            to="/opportunities"
-            className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-          >
-            Gigs
-          </Link>
-          <Link
-            to="/consultations"
-            className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-          >
-            Teledentistry
-          </Link>
-          <Link
-            to="/wallet"
-            className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-          >
-            Wallet
-          </Link>
-          <Link
-            to="/profile-builder"
-            className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-          >
-            Qualifications
-          </Link>
-          <Link
-            to="/verification"
-            className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-          >
-            Verify License
-          </Link>
-        </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
+      <PractitionerHeader
+        activeRoute="dashboard"
+        rightActions={
           <button
             onClick={async () => {
               await logout();
@@ -196,15 +143,8 @@ export default function Dashboard() {
           >
             Logout
           </button>
-          <div className="w-9 h-9 rounded-full overflow-hidden border border-outline-variant">
-            <img
-              alt="User avatar"
-              className="w-full h-full object-cover"
-              src={profile?.photoURL || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'}
-            />
-          </div>
-        </div>
-      </header>
+        }
+      />
 
       <main className="pt-24 pb-32 px-6 max-w-7xl mx-auto">
         {/* Hero Welcome & Availability */}
@@ -485,37 +425,7 @@ export default function Dashboard() {
         </div>
       </main>
 
-      {/* BottomNavBar (Mobile) */}
-      <nav className="md:hidden fixed bottom-0 w-full z-50 bg-background/90 backdrop-blur-xl border-t border-outline-variant flex justify-around items-center px-4 h-16">
-        <Link
-          to="/dashboard"
-          className="flex flex-col items-center justify-center text-[#2563EB] dark:text-blue-400"
-        >
-          <span className="material-symbols-outlined text-xl">dashboard</span>
-          <span className="text-[10px] font-semibold mt-0.5">Dashboard</span>
-        </Link>
-        <Link
-          to="/opportunities"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">work_outline</span>
-          <span className="text-[10px] font-medium mt-0.5">Gigs</span>
-        </Link>
-        <Link
-          to="/consultations"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">medical_services</span>
-          <span className="text-[10px] font-medium mt-0.5">Consults</span>
-        </Link>
-        <Link
-          to="/wallet"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">account_balance_wallet</span>
-          <span className="text-[10px] font-medium mt-0.5">Wallet</span>
-        </Link>
-      </nav>
+      <PractitionerMobileNav activeRoute="dashboard" />
     </div>
   );
 }

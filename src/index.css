@@ -16,19 +16,12 @@
   --ds-surface-muted: #f3f4f6;
   --ds-surface-strong: #e5e7eb;
   --ds-ink: #111111;
-  --ds-ink-secondary: #374151;
   --ds-ink-muted: #6b7280;
   --ds-border: #e5e7eb;
-  --ds-border-strong: #d1d5db;
   --ds-accent: #2563eb;
-  --ds-accent-hover: #1d4ed8;
-  --ds-accent-text: #2563eb;
   --ds-accent-soft: #eff6ff;
   --ds-accent-on-soft: #1d4ed8;
   --ds-on-accent: #ffffff;
-  --ds-header-bg: rgba(255, 255, 255, 0.88);
-  --ds-toast-bg: #111111;
-  --ds-toast-fg: #ffffff;
 }
 
 .dark {
@@ -39,26 +32,18 @@
   --ds-surface-muted: #202024;
   --ds-surface-strong: #27272a;
   --ds-ink: #ffffff;
-  --ds-ink-secondary: #d1d5db;
   --ds-ink-muted: #9ca3af;
   --ds-border: #27272a;
-  --ds-border-strong: #3f3f46;
   --ds-accent: #2563eb;
-  --ds-accent-hover: #3b82f6;
-  --ds-accent-text: #60a5fa;
   --ds-accent-soft: rgba(37, 99, 235, 0.16);
   --ds-accent-on-soft: #93c5fd;
   --ds-on-accent: #ffffff;
-  --ds-header-bg: rgba(17, 17, 17, 0.88);
-  --ds-toast-bg: #1f2937;
-  --ds-toast-fg: #ffffff;
 }
 
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-headline: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-label: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Core Design System Semantic Tokens */
@@ -71,58 +56,22 @@
 
   /* Unified Surface & Role Tokens (Light + Dark Reactive) */
   --color-background: var(--ds-bg);
-  --color-surface: var(--ds-bg);
-  --color-surface-bright: var(--ds-bg);
-  --color-surface-dim: var(--ds-surface-strong);
   --color-surface-container-lowest: var(--ds-surface);
   --color-surface-container-low: var(--ds-bg-subtle);
   --color-surface-container: var(--ds-surface-muted);
   --color-surface-container-high: var(--ds-surface-strong);
   --color-surface-container-highest: var(--ds-surface-strong);
-  --color-surface-variant: var(--ds-surface-muted);
 
-  --color-on-background: var(--ds-ink);
   --color-on-surface: var(--ds-ink);
   --color-on-surface-variant: var(--ds-ink-muted);
-  --color-outline: var(--ds-ink-muted);
   --color-outline-variant: var(--ds-border);
 
   --color-primary: var(--ds-accent);
-  --color-primary-container: var(--ds-accent);
-  --color-surface-tint: var(--ds-accent);
-  --color-on-primary: var(--ds-on-accent);
-  --color-on-primary-container: var(--ds-on-accent);
   --color-primary-fixed: var(--ds-accent-soft);
-  --color-primary-fixed-dim: #93c5fd;
-  --color-on-primary-fixed: var(--ds-ink);
   --color-on-primary-fixed-variant: var(--ds-accent-on-soft);
-  --color-inverse-primary: #60a5fa;
-
-  --color-secondary: var(--ds-ink-muted);
-  --color-secondary-container: var(--ds-accent-soft);
-  --color-on-secondary: var(--ds-on-accent);
-  --color-on-secondary-container: var(--ds-accent-on-soft);
-  --color-secondary-fixed: var(--ds-surface-muted);
-  --color-secondary-fixed-dim: var(--ds-border-strong);
-  --color-on-secondary-fixed: var(--ds-ink);
-  --color-on-secondary-fixed-variant: var(--ds-ink-secondary);
-
-  --color-tertiary: #d97706;
-  --color-tertiary-container: #b45309;
-  --color-on-tertiary: #ffffff;
-  --color-on-tertiary-container: #fffbeb;
-  --color-tertiary-fixed: rgba(217, 119, 6, 0.14);
-  --color-tertiary-fixed-dim: #fbbf24;
-  --color-on-tertiary-fixed: var(--ds-ink);
-  --color-on-tertiary-fixed-variant: #d97706;
-
-  --color-inverse-surface: var(--ds-ink);
-  --color-inverse-on-surface: var(--ds-bg);
 
   --color-error: #dc2626;
   --color-error-container: rgba(220, 38, 38, 0.12);
-  --color-on-error: #ffffff;
-  --color-on-error-container: #dc2626;
 }
 
 @layer base {
@@ -149,10 +98,6 @@
     outline: 2px solid var(--ds-accent);
     outline-offset: 2px;
   }
-}
-
-.bg-primary-gradient {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
 }
 
 .tabular-nums {

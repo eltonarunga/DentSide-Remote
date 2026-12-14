@@ -8,10 +8,9 @@ import {
   FileUp,
   Lock,
   ArrowLeft,
-  Info,
 } from 'lucide-react';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { BrandLogo } from '../components/BrandLogo';
+import { PractitionerHeader, PractitionerMobileNav } from '../components/PractitionerNav';
+import { ToastBanner, useToast } from '../components/Toast';
 
 export default function IdentityVerification() {
   const { profile, updateProfile } = useAuth();
@@ -29,12 +28,7 @@ export default function IdentityVerification() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+  const { toastMessage, showToast } = useToast(3000);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -101,72 +95,9 @@ export default function IdentityVerification() {
 
   return (
     <div className="bg-background text-on-surface min-h-screen font-body relative">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 bg-[#111111] dark:bg-surface-container-high text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 border border-outline-variant animate-fade-in">
-          <Info className="w-4 h-4 text-[#2563EB] dark:text-blue-400 shrink-0" />
-          <p className="text-xs font-semibold tracking-tight">{toastMessage}</p>
-        </div>
-      )}
+      <ToastBanner message={toastMessage} variant="info" />
 
-      {/* Top Navigation Bar */}
-      <header className="bg-background/88 backdrop-blur-xl border-b border-outline-variant fixed top-0 w-full z-50">
-        <div className="flex justify-between items-center px-6 h-16 w-full max-w-7xl mx-auto">
-          <div className="flex items-center gap-4">
-            <BrandLogo to="/dashboard" size={30} />
-          </div>
-
-          <nav className="hidden md:flex items-center gap-6">
-            <Link
-              to="/dashboard"
-              className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-            >
-              Dashboard
-            </Link>
-            <Link
-              to="/opportunities"
-              className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-            >
-              Gigs
-            </Link>
-            <Link
-              to="/consultations"
-              className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-            >
-              Teledentistry
-            </Link>
-            <Link
-              to="/wallet"
-              className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-            >
-              Wallet
-            </Link>
-            <Link
-              to="/profile-builder"
-              className="text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors px-2 py-1 rounded-lg whitespace-nowrap"
-            >
-              Qualifications
-            </Link>
-            <Link
-              to="/verification"
-              className="text-sm font-semibold text-[#2563EB] dark:text-blue-400 whitespace-nowrap"
-            >
-              Verify License
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-            <div className="w-8 h-8 rounded-full bg-surface-container overflow-hidden border border-outline-variant">
-              <img
-                className="w-full h-full object-cover"
-                src={profile?.photoURL || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'}
-                alt="User avatar"
-              />
-            </div>
-          </div>
-        </div>
-      </header>
+      <PractitionerHeader activeRoute="verification" maxWidth />
 
       <main className="pt-24 pb-32 px-4 md:px-8 max-w-7xl mx-auto">
         {/* Header Section */}
@@ -480,44 +411,7 @@ export default function IdentityVerification() {
         )}
       </main>
 
-      {/* Bottom Navigation Bar (Mobile) */}
-      <nav className="md:hidden fixed bottom-0 w-full z-50 bg-background/90 backdrop-blur-xl border-t border-outline-variant flex justify-around items-center px-4 h-16">
-        <Link
-          to="/dashboard"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">dashboard</span>
-          <span className="text-[10px] font-medium mt-0.5">Dashboard</span>
-        </Link>
-        <Link
-          to="/opportunities"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">work_outline</span>
-          <span className="text-[10px] font-medium mt-0.5">Gigs</span>
-        </Link>
-        <Link
-          to="/consultations"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">medical_services</span>
-          <span className="text-[10px] font-medium mt-0.5">Consults</span>
-        </Link>
-        <Link
-          to="/wallet"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">account_balance_wallet</span>
-          <span className="text-[10px] font-medium mt-0.5">Wallet</span>
-        </Link>
-        <Link
-          to="/verification"
-          className="flex flex-col items-center justify-center text-[#2563EB] dark:text-blue-400"
-        >
-          <span className="material-symbols-outlined text-xl">verified_user</span>
-          <span className="text-[10px] font-semibold mt-0.5">Verify</span>
-        </Link>
-      </nav>
+      <PractitionerMobileNav activeRoute="verification" />
     </div>
   );
 }

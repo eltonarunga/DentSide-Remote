@@ -448,6 +448,32 @@ async function getFirebasePublicCerts(): Promise<Record<string, string>> {
   return certs;
 }
 
+function readConfiguredFirebaseProjectId(): string | undefined {
+  if (process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID) {
+    return process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
+  }
+  try {
+    const cfgRaw = fs.readFileSync(path.join(process.cwd(), 'firebase-applet-config.json'), 'utf8');
+    return JSON.parse(cfgRaw)?.projectId;
+  } catch {
+    return undefined;
+  }
+}
+
+const CONFIGURED_FIREBASE_PROJECT_ID = readConfiguredFirebaseProjectId();
+
+function createId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
+}
+
+function formatShortDate(date = new Date()): string {
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 async function verifyFirebaseIdToken(token: string): Promise<AuthUser | null> {
   const parts = token.split('.');
   if (parts.length !== 3) return null;
@@ -470,21 +496,11 @@ async function verifyFirebaseIdToken(token: string): Promise<AuthUser | null> {
     if (!payload.exp || payload.exp <= now) return null;
     if (!payload.iat || payload.iat > now + 300) return null;
 
-    let appletConfigProjectId: string | undefined;
-    try {
-      const cfgRaw = fs.readFileSync(path.join(process.cwd(), 'firebase-applet-config.json'), 'utf8');
-      appletConfigProjectId = JSON.parse(cfgRaw)?.projectId;
-    } catch {
-      appletConfigProjectId = undefined;
-    }
-
-    const configuredProjectId =
-      process.env.FIREBASE_PROJECT_ID ||
-      process.env.VITE_FIREBASE_PROJECT_ID ||
-      appletConfigProjectId;
-    if (configuredProjectId) {
-      if (payload.aud !== configuredProjectId) return null;
-      if (payload.iss !== `https://securetoken.google.com/${configuredProjectId}`) return null;
+    if (CONFIGURED_FIREBASE_PROJECT_ID) {
+      if (payload.aud !== CONFIGURED_FIREBASE_PROJECT_ID) return null;
+      if (payload.iss !== `https://securetoken.google.com/${CONFIGURED_FIREBASE_PROJECT_ID}`) {
+        return null;
+      }
     }
 
     const email = typeof payload.email === 'string' ? payload.email : '';
@@ -572,9 +588,14 @@ function computeWalletSummary(userId: string) {
 // Gemini AI Client Helper (Server-Side Only)
 // ==========================================
 
-function getGeminiClient(): GoogleGenAI | null {
+function requireGeminiClient(res: Response, featureLabel: string): GoogleGenAI | null {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return null;
+  if (!key) {
+    res.status(503).json({
+      error: `Gemini AI is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets to enable ${featureLabel}.`,
+    });
+    return null;
+  }
   return new GoogleGenAI({
     apiKey: key,
     httpOptions: {
@@ -813,7 +834,7 @@ async function startServer() {
       }
 
       const newGig: GigItem = {
-        id: `gig-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+        id: createId('gig'),
         ...parsed.data,
         clientId: req.auth!.uid,
         postedAt: 'Just now',
@@ -861,7 +882,7 @@ async function startServer() {
       }
 
       const newApp: GigApplication = {
-        id: `app-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+        id: createId('app'),
         gigId: req.params.id,
         dentistId,
         ...parsed.data,
@@ -950,7 +971,7 @@ async function startServer() {
       }
 
       const newCase: ConsultationCase = {
-        id: `case-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+        id: createId('case'),
         ...parsed.data,
         clientId: req.auth!.uid,
         status: parsed.data.dentistId ? 'In Progress' : 'Pending Review',
@@ -1016,15 +1037,11 @@ async function startServer() {
       };
 
       transactionsStore.unshift({
-        id: `tx-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+        id: createId('tx'),
         userId: dentistId,
         type: 'consultation_payout',
         amount: caseItem.fee,
-        date: new Date().toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        }),
+        date: formatShortDate(),
         description: `Consultation Fee Payout: Case #${caseItem.id} (${caseItem.patientName})`,
         status: 'Completed',
         channel: 'stripe',
@@ -1070,15 +1087,11 @@ async function startServer() {
     }
 
     const newTx: WalletTransaction = {
-      id: `tx-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+      id: createId('tx'),
       userId,
       type: 'withdrawal',
       amount: parsed.data.amount,
-      date: new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }),
+      date: formatShortDate(),
       description: `Payout Withdrawal via ${parsed.data.channel.toUpperCase()} (${parsed.data.destinationAccount || 'Primary Account'})`,
       status: 'Completed',
       channel: parsed.data.channel,
@@ -1109,15 +1122,11 @@ async function startServer() {
 
     const userId = req.auth!.uid;
     const newTx: WalletTransaction = {
-      id: `tx-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+      id: createId('tx'),
       userId,
       type: 'deposit',
       amount: parsed.data.amount,
-      date: new Date().toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }),
+      date: formatShortDate(),
       description:
         parsed.data.description || 'Client Escrow Deposit for Teledentistry Sessions',
       status: 'Completed',
@@ -1202,13 +1211,8 @@ async function startServer() {
         .json({ error: 'Invalid payload structure', details: parsedData.error.issues });
     }
 
-    const ai = getGeminiClient();
-    if (!ai) {
-      return res.status(503).json({
-        error:
-          'Gemini AI is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets to enable AI matchmaking.',
-      });
-    }
+    const ai = requireGeminiClient(res, 'AI matchmaking');
+    if (!ai) return;
 
     try {
       const response = await ai.models.generateContent({
@@ -1270,11 +1274,6 @@ async function startServer() {
     }
   });
 
-  app.post('/api/match', (req, res, next) => {
-    req.url = '/api/ai/match';
-    (app as any).handle(req, res, next);
-  });
-
   const ClinicalAssistSchema = z.object({
     chiefComplaint: z.string().min(5).max(1000),
     symptoms: z.array(z.string().max(120)).max(20),
@@ -1291,13 +1290,8 @@ async function startServer() {
         .json({ error: 'Invalid case payload', details: parsed.error.issues });
     }
 
-    const ai = getGeminiClient();
-    if (!ai) {
-      return res.status(503).json({
-        error:
-          'Gemini AI is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets to enable AI Clinical Decision Support.',
-      });
-    }
+    const ai = requireGeminiClient(res, 'AI Clinical Decision Support');
+    if (!ai) return;
 
     const { chiefComplaint, symptoms, patientAge, caseType, clinicalNotes } = parsed.data;
 
@@ -1367,13 +1361,8 @@ async function startServer() {
           .json({ error: 'Invalid prompt payload', details: parsed.error.issues });
       }
 
-      const ai = getGeminiClient();
-      if (!ai) {
-        return res.status(503).json({
-          error:
-            'Gemini AI is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets to enable AI gig drafting.',
-        });
-      }
+      const ai = requireGeminiClient(res, 'AI gig drafting');
+      if (!ai) return;
 
       const { roleType, practiceName, scope, targetRate } = parsed.data;
 

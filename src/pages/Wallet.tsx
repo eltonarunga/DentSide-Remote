@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Link } from 'react-router-dom';
 import {
   Loader2,
   Plus,
@@ -9,10 +8,9 @@ import {
   ShieldCheck,
   HelpCircle,
   RefreshCw,
-  Stethoscope,
 } from 'lucide-react';
-import { ThemeToggle } from '../components/ThemeToggle';
-import { BrandLogo } from '../components/BrandLogo';
+import { ToastBanner, useToast } from '../components/Toast';
+import { PractitionerHeader, PractitionerMobileNav } from '../components/PractitionerNav';
 
 interface Transaction {
   id: string;
@@ -35,7 +33,7 @@ export default function Wallet() {
   const [pending, setPending] = useState<number>(0);
   const [history, setHistory] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { toastMessage, showToast: triggerToast } = useToast(3500);
 
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -44,11 +42,6 @@ export default function Wallet() {
 
   const [channel, setChannel] = useState<'stripe' | 'mpesa'>(profile?.payoutChannel || 'stripe');
   const [isProcessing, setIsProcessing] = useState(false);
-
-  const triggerToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
 
   const userId = user?.uid || 'demo_dentist_123';
 
@@ -203,75 +196,21 @@ export default function Wallet() {
 
   return (
     <div className="bg-background text-on-surface min-h-screen font-body relative">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 bg-[#111111] dark:bg-surface-container-high text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 border border-outline-variant animate-fade-in">
-          <span className="material-symbols-outlined text-[#2563EB] dark:text-blue-400">info</span>
-          <p className="text-xs font-semibold tracking-tight">{toastMessage}</p>
-        </div>
-      )}
+      <ToastBanner message={toastMessage} variant="info" />
 
-      {/* TopAppBar */}
-      <header className="fixed top-0 w-full z-50 bg-background/88 backdrop-blur-xl border-b border-outline-variant">
-        <div className="flex justify-between items-center px-6 h-16 w-full max-w-7xl mx-auto">
-          <div className="flex items-center gap-4">
-            <BrandLogo to="/dashboard" size={30} />
-          </div>
-          <div className="flex items-center gap-6">
-            <nav className="hidden md:flex items-center gap-6">
-              <Link
-                to="/dashboard"
-                className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-sm whitespace-nowrap"
-              >
-                Dashboard
-              </Link>
-              <Link
-                to="/opportunities"
-                className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-sm whitespace-nowrap"
-              >
-                Gigs
-              </Link>
-              <Link
-                to="/consultations"
-                className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-sm flex items-center gap-1 whitespace-nowrap"
-              >
-                <Stethoscope className="w-3.5 h-3.5 text-[#2563EB] dark:text-blue-400" /> Teledentistry
-              </Link>
-              <Link to="/wallet" className="text-[#2563EB] dark:text-blue-400 font-semibold text-sm whitespace-nowrap">
-                Wallet
-              </Link>
-              <Link
-                to="/profile-builder"
-                className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-sm whitespace-nowrap"
-              >
-                Qualifications
-              </Link>
-              <Link
-                to="/verification"
-                className="text-on-surface-variant hover:text-on-surface transition-colors font-medium text-sm whitespace-nowrap"
-              >
-                Verify License
-              </Link>
-            </nav>
-            <div className="flex items-center gap-2.5">
-              <ThemeToggle />
-              <button
-                onClick={fetchWalletData}
-                className="p-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors"
-                title="Refresh balance"
-              >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              </button>
-              <div className="w-8 h-8 rounded-full overflow-hidden border border-outline-variant">
-                <img
-                  alt="User avatar"
-                  src={profile?.photoURL || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
+      <PractitionerHeader
+        activeRoute="wallet"
+        maxWidth
+        rightActions={
+          <button
+            onClick={fetchWalletData}
+            className="p-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors"
+            title="Refresh balance"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        }
+      />
 
       <main className="pt-24 pb-32 px-6 max-w-7xl mx-auto">
         <div className="mb-10">
@@ -687,37 +626,7 @@ export default function Wallet() {
         </div>
       )}
 
-      {/* BottomNavBar */}
-      <nav className="md:hidden fixed bottom-0 w-full z-50 bg-background/90 backdrop-blur-xl border-t border-outline-variant h-16 px-4 flex justify-around items-center">
-        <Link
-          to="/dashboard"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">dashboard</span>
-          <span className="text-[10px] font-medium mt-0.5">Dashboard</span>
-        </Link>
-        <Link
-          to="/opportunities"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-xl">work_outline</span>
-          <span className="text-[10px] font-medium mt-0.5">Gigs</span>
-        </Link>
-        <Link
-          to="/consultations"
-          className="flex flex-col items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <Stethoscope className="w-5 h-5" />
-          <span className="text-[10px] font-medium mt-0.5">Consults</span>
-        </Link>
-        <Link
-          to="/wallet"
-          className="flex flex-col items-center justify-center text-[#2563EB] dark:text-blue-400"
-        >
-          <span className="material-symbols-outlined text-xl">account_balance_wallet</span>
-          <span className="text-[10px] font-semibold mt-0.5">Wallet</span>
-        </Link>
-      </nav>
+      <PractitionerMobileNav activeRoute="wallet" />
     </div>
   );
 }
